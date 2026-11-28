@@ -14,6 +14,10 @@ class AppTextField extends StatelessWidget {
   final Widget? suffix;
   final String? helper;
   final TextInputType? keyboardType;
+  final bool readOnly;
+  final VoidCallback? onTap;
+  final int maxLines;
+  final TextCapitalization textCapitalization;
 
   const AppTextField({
     super.key,
@@ -25,6 +29,10 @@ class AppTextField extends StatelessWidget {
     this.suffix,
     this.helper,
     this.keyboardType,
+    this.readOnly = false,
+    this.onTap,
+    this.maxLines = 1,
+    this.textCapitalization = TextCapitalization.none,
   });
 
   @override
@@ -58,6 +66,10 @@ class AppTextField extends StatelessWidget {
               controller: controller,
               obscureText: obscureText,
               keyboardType: keyboardType,
+              readOnly: readOnly,
+              onTap: onTap,
+              maxLines: obscureText ? 1 : maxLines,
+              textCapitalization: textCapitalization,
               // Re-check as the user types, once an error is showing
               onChanged: (_) {
                 if (state.hasError) state.validate();
