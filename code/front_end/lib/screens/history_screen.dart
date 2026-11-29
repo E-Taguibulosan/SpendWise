@@ -3,9 +3,10 @@ import '../data/dummy_data.dart';
 import '../models/expense.dart';
 import '../models/expense_category.dart';
 import '../theme/app_theme.dart';
-import '../utils/format.dart';
+import '../widgets/app_header.dart';
 import '../widgets/expense_card.dart';
 import 'expense_details_screen.dart';
+import 'expense_form_screen.dart';
 
 /// History tab: search, filter by category, and the full list of expenses.
 /// Tapping an expense opens the Details screen.
@@ -43,6 +44,15 @@ class _HistoryScreenState extends State<HistoryScreen> {
     return result;
   }
 
+  Future<void> _openAddExpense() async {
+    // TODO (Navigation dev): replace with the final route if needed.
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const ExpenseFormScreen()),
+    );
+    if (mounted) setState(() {}); // show the new expense
+  }
+
   Future<void> _openDetails(Expense expense) async {
     // TODO (Navigation dev): replace with the final route if needed.
     await Navigator.push(
@@ -66,33 +76,29 @@ class _HistoryScreenState extends State<HistoryScreen> {
   @override
   Widget build(BuildContext context) {
     final expenses = _filtered;
-    final total = expenses.fold<double>(0, (sum, e) => sum + e.amount);
     final hasAnyExpenses = dummyExpenses.isNotEmpty;
 
     return SafeArea(
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Title
-          const Padding(
-            padding: EdgeInsets.fromLTRB(24, 16, 24, 4),
-            child: Text(
-              'History',
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textMain,
-              ),
-            ),
-          ),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 24),
-            child: Text(
-              'Every little moment you tracked.',
-              style: TextStyle(
-                fontSize: 14,
-                color: AppColors.textSecondary,
-              ),
+          const AppHeader(),
+
+          // Title + "+ Add expense"
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                const Expanded(child: PageHeading('History')),
+                ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    minimumSize: const Size(0, 48),
+                  ),
+                  onPressed: _openAddExpense,
+                  icon: const Icon(Icons.add),
+                  label: const Text('Add expense'),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 16),
@@ -104,7 +110,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
               controller: _searchController,
               onChanged: (value) => setState(() => _query = value),
               decoration: InputDecoration(
-                hintText: 'Search expenses',
+                hintText: 'Search your expenses',
                 prefixIcon: const Icon(Icons.search),
                 suffixIcon: _query.isEmpty
                     ? null
@@ -121,7 +127,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
           ),
           const SizedBox(height: 12),
 
-          // Category filter chips (selected chip also shows a check icon)
+          // Category filter chips (selected chip also shows a check icon).
+          // Not in the Figma: remove this block if the group does not want it.
           SizedBox(
             height: 48,
             child: ListView(
@@ -135,30 +142,31 @@ class _HistoryScreenState extends State<HistoryScreen> {
           ),
           const SizedBox(height: 8),
 
-          // Result summary
-          if (hasAnyExpenses)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
+          // Count
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Align(
+              alignment: Alignment.centerLeft,
               child: Text(
-                '${expenses.length} '
-                '${expenses.length == 1 ? 'expense' : 'expenses'}'
-                ' • ${formatPeso(total)} total',
+                'Total expenses: ${expenses.length}',
                 style: const TextStyle(
-                  fontSize: 12,
+                  fontSize: 14,
                   color: AppColors.textSecondary,
                 ),
               ),
             ),
+          ),
           const SizedBox(height: 8),
 
           // List or empty states
           Expanded(
             child: !hasAnyExpenses
-                ? const _StateMessage(
+                ? _StateMessage(
                     icon: Icons.receipt_long,
-                    title: 'Your story starts here',
-                    message:
-                        'No expenses yet. Add your first one from the Home tab.',
+                    title: 'No expenses yet',
+                    message: 'Tap + to add your first one.',
+                    actionLabel: 'Add expense',
+                    onAction: _openAddExpense,
                   )
                 : expenses.isEmpty
                     ? _StateMessage(
@@ -247,6 +255,9 @@ class _StateMessage extends StatelessWidget {
             if (actionLabel != null) ...[
               const SizedBox(height: 16),
               OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 48),
+                ),
                 onPressed: onAction,
                 child: Text(actionLabel!),
               ),
