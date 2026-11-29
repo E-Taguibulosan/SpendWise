@@ -6,7 +6,7 @@ const bool useDummyData = true;
 
 /// TEMPORARY. Lower this (for example 2500) to test the "nearly used" and
 /// "over budget" states when useDummyData is true.
-const double dummyMonthlyBudget = 10000;
+double dummyMonthlyBudget = 10000;
 
 DateTime _ago({int days = 0, int minutes = 0}) =>
     DateTime.now().subtract(Duration(days: days, minutes: minutes));

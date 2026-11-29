@@ -4,7 +4,7 @@ import '../data/dummy_data.dart';
 import '../models/expense.dart';
 import '../models/expense_category.dart';
 import '../theme/app_theme.dart';
-import '../widgets/app_logo.dart';
+import '../widgets/app_header.dart';
 import '../widgets/app_text_field.dart';
 
 /// Add expense screen. If an [expense] is passed in, it works as the
@@ -154,215 +154,217 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
 
     return Scaffold(
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // ----- Top row: logo + back button -----
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const AppLogo(),
-                    IconButton.outlined(
-                      tooltip: 'Back',
-                      icon: const Icon(Icons.arrow_back),
-                      onPressed: () => Navigator.pop(context),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.md),
-
-                const Text(
-                  'YOUR PERSONAL MONEY SPACE',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 1.4,
-                    color: AppColors.primary,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(_isEditing ? 'Edit expense' : 'Add expense',
-                    style: textTheme.headlineMedium),
-                const SizedBox(height: AppSpacing.md),
-
-                // ----- Amount -----
-                FormField<String>(
-                  validator: (_) => _validateAmount(_amountController.text),
-                  builder: (state) {
-                    final hasError = state.hasError;
-                    return Column(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(AppSpacing.sm),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(
-                              color: hasError
-                                  ? AppColors.error
-                                  : AppColors.border,
-                            ),
+        child: Column(
+          children: [
+            // Same top bar as the other screens (logo + profile button)
+            const AppHeader(),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // ----- Title + back button -----
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Expanded(
+                            child: PageHeading(
+                                _isEditing ? 'Edit expense' : 'Add expense'),
                           ),
-                          child: Column(
+                          IconButton.outlined(
+                            tooltip: 'Back',
+                            icon: const Icon(Icons.arrow_back),
+                            onPressed: () => Navigator.pop(context),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+
+                      // ----- Amount -----
+                      FormField<String>(
+                        validator: (_) =>
+                            _validateAmount(_amountController.text),
+                        builder: (state) {
+                          final hasError = state.hasError;
+                          return Column(
                             children: [
-                              Text('How much did you spend?',
-                                  style: textTheme.bodyMedium),
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  const Text(
-                                    '₱',
-                                    style: TextStyle(
-                                      fontSize: 32,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.primary,
-                                    ),
+                              Container(
+                                padding: const EdgeInsets.all(AppSpacing.sm),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(
+                                    color: hasError
+                                        ? AppColors.error
+                                        : AppColors.border,
                                   ),
-                                  const SizedBox(width: 8),
-                                  SizedBox(
-                                    width: 180,
-                                    child: TextField(
-                                      controller: _amountController,
-                                      textAlign: TextAlign.center,
-                                      keyboardType:
-                                          const TextInputType.numberWithOptions(
-                                              decimal: true),
-                                      inputFormatters: [
-                                        // digits and one decimal point, max 2 decimals
-                                        FilteringTextInputFormatter.allow(
-                                            RegExp(r'^\d*\.?\d{0,2}')),
+                                ),
+                                child: Column(
+                                  children: [
+                                    Text('How much did you spend?',
+                                        style: textTheme.bodyMedium),
+                                    Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        const Text(
+                                          '₱',
+                                          style: TextStyle(
+                                            fontSize: 32,
+                                            fontWeight: FontWeight.w700,
+                                            color: AppColors.primary,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        SizedBox(
+                                          width: 180,
+                                          child: TextField(
+                                            controller: _amountController,
+                                            textAlign: TextAlign.center,
+                                            keyboardType: const TextInputType
+                                                .numberWithOptions(
+                                                decimal: true),
+                                            inputFormatters: [
+                                              // digits and one decimal point, max 2 decimals
+                                              FilteringTextInputFormatter.allow(
+                                                  RegExp(r'^\d*\.?\d{0,2}')),
+                                            ],
+                                            style: const TextStyle(
+                                              fontSize: 32,
+                                              fontWeight: FontWeight.w700,
+                                              color: AppColors.textMain,
+                                            ),
+                                            onChanged: (_) {
+                                              if (state.hasError) {
+                                                state.validate();
+                                              }
+                                            },
+                                            decoration: const InputDecoration(
+                                              hintText: '0.00',
+                                              filled: false,
+                                              border: InputBorder.none,
+                                              enabledBorder: InputBorder.none,
+                                              focusedBorder: InputBorder.none,
+                                              errorBorder: InputBorder.none,
+                                            ),
+                                          ),
+                                        ),
                                       ],
-                                      style: const TextStyle(
-                                        fontSize: 32,
-                                        fontWeight: FontWeight.w700,
-                                        color: AppColors.textMain,
-                                      ),
-                                      onChanged: (_) {
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              if (hasError) ...[
+                                const SizedBox(height: 4),
+                                _FieldError(message: state.errorText ?? ''),
+                              ],
+                            ],
+                          );
+                        },
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+
+                      // ----- Category grid -----
+                      Text('Choose a category', style: textTheme.titleMedium),
+                      const SizedBox(height: AppSpacing.xs),
+                      FormField<String>(
+                        validator: (_) =>
+                            _category == null ? 'Choose a category' : null,
+                        builder: (state) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              GridView.count(
+                                crossAxisCount: 4,
+                                shrinkWrap: true,
+                                physics: const NeverScrollableScrollPhysics(),
+                                mainAxisSpacing: 8,
+                                crossAxisSpacing: 8,
+                                childAspectRatio: 0.8,
+                                children: [
+                                  for (final c in expenseCategories)
+                                    _CategoryTile(
+                                      category: c,
+                                      selected: _category == c.name,
+                                      onTap: () {
+                                        setState(() => _category = c.name);
+                                        state.didChange(c.name);
                                         if (state.hasError) state.validate();
                                       },
-                                      decoration: const InputDecoration(
-                                        hintText: '0.00',
-                                        filled: false,
-                                        border: InputBorder.none,
-                                        enabledBorder: InputBorder.none,
-                                        focusedBorder: InputBorder.none,
-                                        errorBorder: InputBorder.none,
-                                      ),
                                     ),
-                                  ),
                                 ],
                               ),
+                              if (state.hasError) ...[
+                                const SizedBox(height: 4),
+                                _FieldError(message: state.errorText ?? ''),
+                              ],
                             ],
-                          ),
-                        ),
-                        if (hasError) ...[
-                          const SizedBox(height: 4),
-                          _FieldError(message: state.errorText ?? ''),
-                        ],
-                      ],
-                    );
-                  },
-                ),
-                const SizedBox(height: AppSpacing.md),
-
-                // ----- Category grid -----
-                Text('Choose a category', style: textTheme.titleMedium),
-                const SizedBox(height: AppSpacing.xs),
-                FormField<String>(
-                  validator: (_) =>
-                      _category == null ? 'Choose a category' : null,
-                  builder: (state) {
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        GridView.count(
-                          crossAxisCount: 4,
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          mainAxisSpacing: 8,
-                          crossAxisSpacing: 8,
-                          childAspectRatio: 0.8,
-                          children: [
-                            for (final c in expenseCategories)
-                              _CategoryTile(
-                                category: c,
-                                selected: _category == c.name,
-                                onTap: () {
-                                  setState(() => _category = c.name);
-                                  state.didChange(c.name);
-                                  if (state.hasError) state.validate();
-                                },
-                              ),
-                          ],
-                        ),
-                        if (state.hasError) ...[
-                          const SizedBox(height: 4),
-                          _FieldError(message: state.errorText ?? ''),
-                        ],
-                      ],
-                    );
-                  },
-                ),
-                const SizedBox(height: AppSpacing.md),
-
-                // ----- Description -----
-                AppTextField(
-                  label: 'Description',
-                  hint: 'What was it for?',
-                  controller: _descriptionController,
-                  textCapitalization: TextCapitalization.sentences,
-                  validator: _validateDescription,
-                ),
-                const SizedBox(height: AppSpacing.md),
-
-                // ----- Payment method -----
-                Text('Payment method', style: textTheme.titleMedium),
-                const SizedBox(height: AppSpacing.xs),
-                Wrap(
-                  spacing: AppSpacing.xs,
-                  children: [
-                    for (final method in paymentMethods)
-                      ChoiceChip(
-                        label: Text(method),
-                        selected: _paymentMethod == method,
-                        showCheckmark: true,
-                        selectedColor: AppColors.lightGreen,
-                        backgroundColor: Colors.white,
-                        side: BorderSide(
-                          color: _paymentMethod == method
-                              ? AppColors.primary
-                              : AppColors.border,
-                        ),
-                        onSelected: (_) =>
-                            setState(() => _paymentMethod = method),
+                          );
+                        },
                       ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.md),
+                      const SizedBox(height: AppSpacing.md),
 
-                // ----- Date -----
-                AppTextField(
-                  label: 'Date',
-                  hint: 'MM/DD/YYYY',
-                  controller: _dateController,
-                  readOnly: true,
-                  onTap: _pickDate,
-                  suffix: const Icon(Icons.calendar_today_outlined),
-                  validator: (_) => null,
-                ),
-                const SizedBox(height: AppSpacing.md),
+                      // ----- Description -----
+                      AppTextField(
+                        label: 'Description',
+                        hint: 'What was it for?',
+                        controller: _descriptionController,
+                        textCapitalization: TextCapitalization.sentences,
+                        validator: _validateDescription,
+                      ),
+                      const SizedBox(height: AppSpacing.md),
 
-                ElevatedButton(
-                  onPressed: _save,
-                  child: Text(_isEditing ? 'Save changes' : 'Save expense'),
+                      // ----- Payment method -----
+                      Text('Payment method', style: textTheme.titleMedium),
+                      const SizedBox(height: AppSpacing.xs),
+                      Wrap(
+                        spacing: AppSpacing.xs,
+                        children: [
+                          for (final method in paymentMethods)
+                            ChoiceChip(
+                              label: Text(method),
+                              selected: _paymentMethod == method,
+                              showCheckmark: true,
+                              selectedColor: AppColors.lightGreen,
+                              backgroundColor: Colors.white,
+                              side: BorderSide(
+                                color: _paymentMethod == method
+                                    ? AppColors.primary
+                                    : AppColors.border,
+                              ),
+                              onSelected: (_) =>
+                                  setState(() => _paymentMethod = method),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+
+                      // ----- Date -----
+                      AppTextField(
+                        label: 'Date',
+                        hint: 'MM/DD/YYYY',
+                        controller: _dateController,
+                        readOnly: true,
+                        onTap: _pickDate,
+                        suffix: const Icon(Icons.calendar_today_outlined),
+                        validator: (_) => null,
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+
+                      ElevatedButton(
+                        onPressed: _save,
+                        child: Text(
+                            _isEditing ? 'Save changes' : 'Save expense'),
+                      ),
+                    ],
+                  ),
                 ),
-              ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );

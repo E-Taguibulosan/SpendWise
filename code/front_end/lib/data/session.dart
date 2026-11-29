@@ -14,7 +14,7 @@ class AppUser {
 
 /// Starts with one test account: alex@gmail.com / alex123
 final List<AppUser> registeredUsers = [
-  const AppUser(name: 'E', email: 'efren@gmail.com', password: 'efren123'),
+  const AppUser(name: 'E', email: 'e@gmail.com', password: 'ef123'),
 ];
 
 /// The user who is currently logged in (null if nobody is).

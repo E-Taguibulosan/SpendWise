@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'theme/app_theme.dart';
-import 'screens/auth_screen.dart';
+import 'screens/splash_screen.dart';
 
 void main() {
   runApp(const MyApp());
@@ -15,7 +15,7 @@ class MyApp extends StatelessWidget {
       title: 'SpendWise',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
-      home: const AuthScreen(),
+      home: const SplashScreen(),
         
     );
   }

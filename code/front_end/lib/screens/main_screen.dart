@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'dashboard_screen.dart';
 import 'history_screen.dart';
+import 'reports_screen.dart';
+import 'settings_screen.dart';
+import 'budget_screen.dart';
 
 /// Holds the bottom navigation bar (Home, History, Reports, Settings).
 class MainScreen extends StatefulWidget {
@@ -18,17 +21,27 @@ class _MainScreenState extends State<MainScreen> {
 
   void _goToTab(int index) => setState(() => _currentIndex = index);
 
+  Future<void> _openBudget() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const BudgetScreen()),
+    );
+    if (mounted) setState(() {}); // refresh the budget card
+  }
+
   @override
   Widget build(BuildContext context) {
+    // Not const on purpose: these rebuild when you switch tabs,
+    // so they always show the latest expenses and budget.
     final pages = <Widget>[
       DashboardScreen(
         welcomeMessage: widget.welcomeMessage,
         onSeeAll: () => _goToTab(1), // History tab
-        onManageBudget: () => _goToTab(3), // Settings tab
+        onManageBudget: _openBudget, // Budget screen
       ),
-      const HistoryScreen(),
-      const _ComingSoon(title: 'Reports'), // TODO: ReportsScreen
-      const _ComingSoon(title: 'Settings'), // TODO: SettingsScreen
+      HistoryScreen(),
+      ReportsScreen(),
+      SettingsScreen(),
     ];
 
     return Scaffold(
@@ -60,20 +73,6 @@ class _MainScreenState extends State<MainScreen> {
           ),
         ],
       ),
-    );
-  }
-}
-
-// Temporary placeholder for screens we haven't built yet
-class _ComingSoon extends StatelessWidget {
-  final String title;
-  const _ComingSoon({required this.title});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: Center(child: Text('$title screen coming soon')),
     );
   }
 }

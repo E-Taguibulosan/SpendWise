@@ -258,7 +258,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const SizedBox(height: 24),
                 const Center(
                   child: Text(
-                    'SpendWise v1.0 · Made with intention.',
+                    'SpendWise v1.0',
                     style: TextStyle(
                       fontSize: 12,
                       color: AppColors.textSecondary,
