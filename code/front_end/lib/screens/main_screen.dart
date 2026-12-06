@@ -39,8 +39,8 @@ class _MainScreenState extends State<MainScreen> {
         onSeeAll: () => _goToTab(1), // History tab
         onManageBudget: _openBudget, // Budget screen
       ),
-      HistoryScreen(),
-      ReportsScreen(),
+      HistoryScreen(onProfileTap: () => _goToTab(3)), // profile -> Settings
+      ReportsScreen(onProfileTap: () => _goToTab(3)), // profile -> Settings
       SettingsScreen(),
     ];
 

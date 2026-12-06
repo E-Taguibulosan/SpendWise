@@ -11,7 +11,10 @@ import 'expense_form_screen.dart';
 /// History tab: search, filter by category, and the full list of expenses.
 /// Tapping an expense opens the Details screen.
 class HistoryScreen extends StatefulWidget {
-  const HistoryScreen({super.key});
+  /// Opens the Settings tab when the profile button is tapped.
+  final VoidCallback? onProfileTap;
+
+  const HistoryScreen({super.key, this.onProfileTap});
 
   @override
   State<HistoryScreen> createState() => _HistoryScreenState();
@@ -45,7 +48,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 
   Future<void> _openAddExpense() async {
-    // TODO (Navigation dev): replace with the final route if needed.
+    // Navigation: confirmed (History -> Add expense form).
     await Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => const ExpenseFormScreen()),
@@ -54,7 +57,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 
   Future<void> _openDetails(Expense expense) async {
-    // TODO (Navigation dev): replace with the final route if needed.
+    // Navigation: confirmed (History -> Expense details).
     await Navigator.push(
       context,
       MaterialPageRoute(
@@ -81,7 +84,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     return SafeArea(
       child: Column(
         children: [
-          const AppHeader(),
+          AppHeader(onProfileTap: widget.onProfileTap),
 
           // Title + "+ Add expense"
           Padding(

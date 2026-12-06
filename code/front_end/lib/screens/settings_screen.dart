@@ -133,7 +133,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (confirmed != true || !mounted) return;
 
     // TODO (Backend dev): clear the saved session / current user here.
-    // TODO (Navigation dev): replace with the final route if needed.
+    // Navigation: confirmed. Clears the whole back stack so Back cannot
+    // return to the app after logging out.
     Navigator.pushAndRemoveUntil(
       context,
       MaterialPageRoute(builder: (_) => const AuthScreen()),

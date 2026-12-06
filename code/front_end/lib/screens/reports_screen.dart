@@ -21,7 +21,10 @@ const Color _border = Color(0xFFDDE7E3);
 /// Reports tab: segmented range, total, donut chart, breakdown,
 /// and the highest-spending category.
 class ReportsScreen extends StatefulWidget {
-  const ReportsScreen({super.key});
+  /// Opens the Settings tab when the profile button is tapped.
+  final VoidCallback? onProfileTap;
+
+  const ReportsScreen({super.key, this.onProfileTap});
 
   @override
   State<ReportsScreen> createState() => _ReportsScreenState();
@@ -78,7 +81,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
     return SafeArea(
       child: Column(
         children: [
-          const AppHeader(),
+          AppHeader(onProfileTap: widget.onProfileTap),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.all(24),

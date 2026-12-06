@@ -22,15 +22,16 @@ class ExpenseDetailsScreen extends StatelessWidget {
 
   Future<void> _edit(BuildContext context) async {
     // The same form is used for Add and Edit.
-    await Navigator.push(
+    final saved = await Navigator.push<bool>(
       context,
-      MaterialPageRoute(
+      MaterialPageRoute<bool>(
         builder: (_) => ExpenseFormScreen(expense: expense),
       ),
     );
-    // Expense objects are read-only, so go back to the list,
-    // which reloads and shows the updated values.
-    if (context.mounted) Navigator.pop(context, 'edited');
+    // Expense objects are read-only, so after a save go back to the list,
+    // which reloads and shows the updated values. If the user cancelled the
+    // form, stay on this screen.
+    if (saved == true && context.mounted) Navigator.pop(context, 'edited');
   }
 
   Future<void> _confirmDelete(BuildContext context) async {

@@ -20,7 +20,9 @@ class _SplashScreenState extends State<SplashScreen> {
     super.initState();
     _timer = Timer(const Duration(seconds: 2), () {
       if (!mounted) return;
-      // TODO (Navigation dev): replace with the final route if needed.
+      // Navigation: confirmed. pushReplacement so Back never returns to Splash.
+      // After the Backend dev saves login state, route to MainScreen here
+      // when a saved user exists, otherwise to AuthScreen.
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (_) => const AuthScreen()),
