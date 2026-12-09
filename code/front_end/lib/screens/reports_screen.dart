@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
-import '../data/dummy_data.dart';
+import '../data/expense_store.dart';
 import '../models/expense.dart';
 import '../models/expense_category.dart';
 import '../theme/app_theme.dart';
@@ -38,7 +38,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
     final startToday = DateTime(now.year, now.month, now.day);
     final weekStart = startToday.subtract(const Duration(days: 6));
 
-    return dummyExpenses.where((e) {
+    return ExpenseStore.instance.expenses.where((e) {
       switch (_range) {
         case _Range.today:
           return isSameDay(e.date, now);

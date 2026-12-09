@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import '../data/dummy_data.dart';
+import '../data/expense_store.dart';
 import '../data/session.dart';
 import '../models/expense.dart';
 import '../theme/app_theme.dart';
@@ -77,18 +77,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget build(BuildContext context) {
     final now = DateTime.now();
     final name = currentUser?.name ?? 'there';
+    final store = ExpenseStore.instance;
+    final allExpenses = store.expenses;
+    final budget = store.monthlyBudget; // null = not set yet
 
     // Totals from the expense list
-    final thisMonth = dummyExpenses
+    final thisMonth = allExpenses
         .where((e) => e.date.year == now.year && e.date.month == now.month)
         .toList();
     final monthSpent = thisMonth.fold<double>(0, (sum, e) => sum + e.amount);
-    final todayTotal = dummyExpenses
+    final todayTotal = allExpenses
         .where((e) => isSameDay(e.date, now))
         .fold<double>(0, (sum, e) => sum + e.amount);
 
     // 3 newest expenses
-    final List<Expense> sorted = [...dummyExpenses]
+    final List<Expense> sorted = [...allExpenses]
       ..sort((a, b) => b.date.compareTo(a.date));
     final recentThree = sorted.take(3).toList();
 
@@ -144,11 +147,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
             const SizedBox(height: AppSpacing.sm),
 
             // ----- Budget card -----
-            BudgetCard(
-              spent: monthSpent,
-              budget: dummyMonthlyBudget,
-              onManageBudget: widget.onManageBudget,
-            ),
+            if (budget == null)
+              _NoBudgetCard(onSet: widget.onManageBudget)
+            else
+              BudgetCard(
+                spent: monthSpent,
+                budget: budget,
+                onManageBudget: widget.onManageBudget,
+              ),
             const SizedBox(height: AppSpacing.sm),
 
             // ----- Two stat tiles -----
@@ -247,6 +253,40 @@ class _StatTile extends StatelessWidget {
               Text(caption!,
                   style: const TextStyle(
                       fontSize: 12, color: AppColors.textSecondary)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Shown instead of the budget card until a budget is set for this month.
+class _NoBudgetCard extends StatelessWidget {
+  final VoidCallback? onSet;
+
+  const _NoBudgetCard({this.onSet});
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('No monthly budget yet',
+                style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 4),
+            const Text(
+              'Set a budget to see how much you have left this month.',
+              style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            OutlinedButton(
+              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
+              onPressed: onSet,
+              child: const Text('Set monthly budget'),
+            ),
           ],
         ),
       ),

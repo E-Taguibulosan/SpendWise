@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import '../data/dummy_data.dart';
+import '../data/expense_store.dart';
 import '../models/expense.dart';
 import '../models/expense_category.dart';
 import '../theme/app_theme.dart';
@@ -35,7 +35,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
   /// newest first.
   List<Expense> get _filtered {
     final q = _query.trim().toLowerCase();
-    final result = dummyExpenses.where((e) {
+    final result = ExpenseStore.instance.expenses.where((e) {
       final matchesCategory =
           _selectedCategory == 'All' || e.category == _selectedCategory;
       final matchesSearch = q.isEmpty ||
@@ -79,7 +79,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
   @override
   Widget build(BuildContext context) {
     final expenses = _filtered;
-    final hasAnyExpenses = dummyExpenses.isNotEmpty;
+    final hasAnyExpenses = ExpenseStore.instance.expenses.isNotEmpty;
 
     return SafeArea(
       child: Column(

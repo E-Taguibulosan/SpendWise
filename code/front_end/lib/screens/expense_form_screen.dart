@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import '../data/dummy_data.dart';
+import 'package:spendwise_backend/spendwise_backend.dart' show BackendException;
+import '../data/expense_store.dart';
 import '../models/expense.dart';
 import '../models/expense_category.dart';
 import '../theme/app_theme.dart';
@@ -25,6 +26,7 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
   final _dateController = TextEditingController();
 
   String? _category;
+  bool _saving = false; // blocks double taps while saving
   String _paymentMethod = paymentMethods.first; // Cash
   DateTime _date = DateTime.now();
 
@@ -72,8 +74,12 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
     if (picked != null) {
       setState(() {
         // keep the time of day so same-day expenses stay in order
-        _date = DateTime(
+        var next = DateTime(
             picked.year, picked.month, picked.day, _date.hour, _date.minute);
+        // Picking today with a later saved time would be in the future
+        // (the backend rejects that), so never go past the current time.
+        if (next.isAfter(now)) next = now;
+        _date = next;
         _dateController.text = _formatDateField(_date);
       });
     }
@@ -86,6 +92,7 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
     final amount = double.tryParse(text);
     if (amount == null) return 'Enter a valid number';
     if (amount <= 0) return 'Amount must be more than ₱0';
+    if (amount > 1000000) return 'Amount is too large';
     return null;
   }
 
@@ -94,41 +101,45 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
     return null;
   }
 
-  void _save() {
-    if (!_formKey.currentState!.validate()) return;
+  Future<void> _save() async {
+    if (_saving || !_formKey.currentState!.validate()) return;
 
     final amount = double.parse(_amountController.text.trim());
     final description = _descriptionController.text.trim();
+    final messenger = ScaffoldMessenger.of(context);
 
-    // TODO (Backend dev): save to / update in the SQLite database instead.
-    if (_isEditing) {
-      final index =
-          dummyExpenses.indexWhere((e) => e.id == widget.expense!.id);
-      if (index != -1) {
-        dummyExpenses[index] = Expense(
-          id: widget.expense!.id,
-          description: description,
-          amount: amount,
-          category: _category!,
-          paymentMethod: _paymentMethod,
-          date: _date,
-        );
-      }
-    } else {
-      final lastId = dummyExpenses.fold<int>(
-          0, (max, e) => (e.id ?? 0) > max ? (e.id ?? 0) : max);
-      dummyExpenses.add(Expense(
-        id: lastId + 1,
+    setState(() => _saving = true);
+    try {
+      final expense = Expense(
+        id: widget.expense?.id,
         description: description,
         amount: amount,
         category: _category!,
         paymentMethod: _paymentMethod,
         date: _date,
-      ));
+      );
+      if (_isEditing) {
+        await ExpenseStore.instance.update(expense);
+      } else {
+        await ExpenseStore.instance.add(expense);
+      }
+    } on BackendException catch (e) {
+      // For example: a validation message from the backend.
+      if (!mounted) return;
+      setState(() => _saving = false);
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+      return;
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Could not save. Please try again.')),
+      );
+      return;
     }
+    if (!mounted) return;
 
     // Show a confirmation message on the previous screen
-    final messenger = ScaffoldMessenger.of(context);
     Navigator.pop(context, true);
     messenger.showSnackBar(
       SnackBar(
@@ -355,7 +366,7 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                       const SizedBox(height: AppSpacing.md),
 
                       ElevatedButton(
-                        onPressed: _save,
+                        onPressed: _saving ? null : _save,
                         child: Text(
                             _isEditing ? 'Save changes' : 'Save expense'),
                       ),

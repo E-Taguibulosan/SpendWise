@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import '../data/dummy_data.dart';
+import 'package:spendwise_backend/spendwise_backend.dart' show BackendException;
+import '../data/expense_store.dart';
 import '../data/session.dart';
 import '../theme/app_theme.dart';
 import '../utils/format.dart';
@@ -94,10 +95,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
     if (confirmed != true) return;
 
-    // TODO (Backend dev): delete all expenses from the database.
-    dummyExpenses.clear();
+    try {
+      await ExpenseStore.instance.deleteAll();
+    } on BackendException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
+      return;
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not clear expenses. Try again.')),
+      );
+      return;
+    }
 
     if (!mounted) return;
+    setState(() {}); // refresh this screen
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Row(
@@ -222,7 +236,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         _SettingsRow(
                           icon: Icons.savings_outlined,
                           label: 'Monthly budget',
-                          value: formatPeso(dummyMonthlyBudget),
+                          value: ExpenseStore.instance.monthlyBudget == null
+                              ? 'Not set'
+                              : formatPeso(ExpenseStore.instance.monthlyBudget!),
                           onTap: _openBudget,
                         ),
                         const _RowDivider(),
