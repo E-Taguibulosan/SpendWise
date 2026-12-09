@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import '../data/dummy_data.dart';
+import 'package:spendwise_backend/spendwise_backend.dart' show BackendException;
+import '../data/expense_store.dart';
 import '../models/expense.dart';
 import '../models/expense_category.dart';
 import '../theme/app_theme.dart';
@@ -65,10 +66,20 @@ class ExpenseDetailsScreen extends StatelessWidget {
 
     if (confirmed != true) return;
 
-    // TODO (Backend dev): replace with a database delete by id.
-    dummyExpenses.removeWhere(
-      (e) => e.id != null ? e.id == expense.id : identical(e, expense),
-    );
+    try {
+      await ExpenseStore.instance.delete(expense.id!);
+    } on BackendException catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
+      return;
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not delete. Please try again.')),
+      );
+      return;
+    }
 
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(

@@ -134,6 +134,17 @@ void main() {
     expect(week.totalAmount, 50);
   });
 
+  test('deleteAll removes every expense but keeps the monthly budget', () async {
+    await expenses.create(_expense(description: 'A'));
+    await expenses.create(_expense(description: 'B'));
+    await budgets.setMonthlyBudget(5000);
+
+    expect(await expenses.deleteAll(), 2);
+    expect(await expenses.getAll(), isEmpty);
+    expect(await budgets.getMonthlyBudget(), 5000);
+    expect(await expenses.deleteAll(), 0);
+  });
+
   test('rejects invalid expenses and reports missing updates', () async {
     await expectLater(
       expenses.create(_expense(amount: 0)),

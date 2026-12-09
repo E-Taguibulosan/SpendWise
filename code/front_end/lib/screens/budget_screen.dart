@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import '../data/dummy_data.dart';
+import 'package:spendwise_backend/spendwise_backend.dart' show BackendException;
+import '../data/expense_store.dart';
 import '../theme/app_theme.dart';
 import '../utils/format.dart';
 
@@ -14,13 +15,18 @@ class BudgetScreen extends StatefulWidget {
 class _BudgetScreenState extends State<BudgetScreen> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _controller;
+  bool _saving = false; // blocks double taps while saving
 
   @override
   void initState() {
     super.initState();
-    final b = dummyMonthlyBudget;
+    final b = ExpenseStore.instance.monthlyBudget; // null = not set yet
     _controller = TextEditingController(
-      text: b == b.roundToDouble() ? b.toStringAsFixed(0) : b.toStringAsFixed(2),
+      text: b == null
+          ? ''
+          : (b == b.roundToDouble()
+              ? b.toStringAsFixed(0)
+              : b.toStringAsFixed(2)),
     );
   }
 
@@ -32,7 +38,7 @@ class _BudgetScreenState extends State<BudgetScreen> {
 
   double get _spentThisMonth {
     final now = DateTime.now();
-    return dummyExpenses
+    return ExpenseStore.instance.expenses
         .where((e) => e.date.year == now.year && e.date.month == now.month)
         .fold<double>(0, (sum, e) => sum + e.amount);
   }
@@ -41,20 +47,38 @@ class _BudgetScreenState extends State<BudgetScreen> {
     final text = (value ?? '').trim();
     if (text.isEmpty) return 'Enter your monthly budget';
     final number = double.tryParse(text);
-    if (number == null) return 'Enter numbers only';
+    if (number == null || !RegExp(r'^\d+(\.\d{1,2})?$').hasMatch(text)) {
+      return 'Enter an amount with up to 2 decimals';
+    }
     if (number <= 0) return 'Budget must be more than 0';
     if (number > 1000000) return 'Budget is too large';
     return null;
   }
 
-  void _save() {
-    if (!_formKey.currentState!.validate()) return;
+  Future<void> _save() async {
+    if (_saving || !_formKey.currentState!.validate()) return;
     final value = double.parse(_controller.text.trim());
+    final messenger = ScaffoldMessenger.of(context);
 
-    // TODO (Backend dev): save the budget to the database / SharedPreferences.
-    dummyMonthlyBudget = value;
+    setState(() => _saving = true);
+    try {
+      await ExpenseStore.instance.setMonthlyBudget(value);
+    } on BackendException catch (e) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+      return;
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Could not save the budget. Try again.')),
+      );
+      return;
+    }
+    if (!mounted) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
+    messenger.showSnackBar(
       SnackBar(
         content: Row(
           children: [
@@ -109,7 +133,7 @@ class _BudgetScreenState extends State<BudgetScreen> {
             SizedBox(
               height: 48,
               child: ElevatedButton(
-                onPressed: _save,
+                onPressed: _saving ? null : _save,
                 child: const Text('Save budget'),
               ),
             ),

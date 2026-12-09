@@ -66,6 +66,11 @@ class ExpenseRepository {
     }
   }
 
+  /// Removes every expense (monthly budgets are kept) and returns the count.
+  Future<int> deleteAll() async {
+    return (await _database.database).delete('expenses');
+  }
+
   /// Returns newest expenses first, with optional search, filters, and paging.
   Future<List<ExpenseRecord>> getAll({
     ExpenseFilter filter = const ExpenseFilter(),
