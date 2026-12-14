@@ -8,9 +8,11 @@ import 'expense_repository.dart';
 
 /// Persists one budget per calendar month and computes its spending status.
 class BudgetRepository {
-  BudgetRepository(this._database) : _expenses = ExpenseRepository(_database);
+  BudgetRepository(this._database, {this.userId = 0})
+      : _expenses = ExpenseRepository(_database, userId: userId);
 
   final SpendWiseDatabase _database;
+  final int userId;
   final ExpenseRepository _expenses;
 
   /// Creates or replaces the budget for the selected month.
@@ -18,6 +20,7 @@ class BudgetRepository {
     _validateAmount(amount);
     final key = _monthKey(month ?? DateTime.now());
     await (await _database.database).insert('monthly_budgets', {
+      'user_id': userId,
       'month_key': key,
       'amount_cents': (amount * 100).round(),
     }, conflictAlgorithm: ConflictAlgorithm.replace);
@@ -28,8 +31,8 @@ class BudgetRepository {
     final rows = await (await _database.database).query(
       'monthly_budgets',
       columns: ['amount_cents'],
-      where: 'month_key = ?',
-      whereArgs: [_monthKey(month ?? DateTime.now())],
+      where: 'user_id = ? AND month_key = ?',
+      whereArgs: [userId, _monthKey(month ?? DateTime.now())],
       limit: 1,
     );
     if (rows.isEmpty) return null;

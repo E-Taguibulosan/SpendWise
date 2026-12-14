@@ -146,7 +146,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
     if (confirmed != true || !mounted) return;
 
-    // TODO (Backend dev): clear the saved session / current user here.
+    currentUser = null;
+    await ExpenseStore.instance.switchUser(0);
+    if (!mounted) return;
     // Navigation: confirmed. Clears the whole back stack so Back cannot
     // return to the app after logging out.
     Navigator.pushAndRemoveUntil(

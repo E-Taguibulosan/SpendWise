@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:spendwise_backend/spendwise_backend.dart';
+import '../data/expense_store.dart';
 import '../data/session.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_logo.dart';
@@ -51,9 +53,6 @@ class _AuthScreenState extends State<AuthScreen> {
     final email = value.trim().toLowerCase();
     final pattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
     if (!pattern.hasMatch(email)) return 'Enter a valid email';
-    if (_isSignUp && registeredUsers.any((u) => u.email == email)) {
-      return 'This email is already registered';
-    }
     return null;
   }
 
@@ -70,30 +69,42 @@ class _AuthScreenState extends State<AuthScreen> {
     return null;
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     setState(() => _loginFailed = false);
     if (!_formKey.currentState!.validate()) return;
 
     final email = _emailController.text.trim().toLowerCase();
+    final accounts = AccountRepository(SpendWiseDatabase());
 
     if (_isSignUp) {
-      final user = AppUser(
-        name: _nameController.text.trim(),
-        email: email,
-        password: _passwordController.text,
-      );
-      registeredUsers.add(user); // TODO (Backend dev): save to SQLite
-      currentUser = user;
-      _goToApp('Welcome to SpendWise. Your fresh start begins here!');
-    } else {
-      final matches = registeredUsers
-          .where((u) => u.email == email && u.password == _passwordController.text)
-          .toList();
-      if (matches.isEmpty) {
+      final existing = await accounts.findByEmail(email);
+      if (existing != null) {
+        if (!mounted) return;
         setState(() => _loginFailed = true);
         return;
       }
-      currentUser = matches.first;
+      final account = await accounts.create(
+        name: _nameController.text,
+        email: email,
+        password: _passwordController.text,
+      );
+      currentUser = AppUser(id: account.id, name: account.name, email: account.email);
+      await ExpenseStore.instance.switchUser(account.id);
+      if (!mounted) return;
+      _goToApp('Welcome to SpendWise. Your fresh start begins here!');
+    } else {
+      final account = await accounts.authenticate(
+        email: email,
+        password: _passwordController.text,
+      );
+      if (account == null) {
+        if (!mounted) return;
+        setState(() => _loginFailed = true);
+        return;
+      }
+      currentUser = AppUser(id: account.id, name: account.name, email: account.email);
+      await ExpenseStore.instance.switchUser(account.id);
+      if (!mounted) return;
       _goToApp(null);
     }
   }

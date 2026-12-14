@@ -6,14 +6,17 @@ import '../models/spending_summary.dart';
 
 /// Provides validated CRUD, search, and reporting operations for expenses.
 class ExpenseRepository {
-  const ExpenseRepository(this._database);
+  const ExpenseRepository(this._database, {this.userId = 0});
 
   final SpendWiseDatabase _database;
+  final int userId;
 
   /// Saves an expense and returns its generated database ID.
   Future<int> create(ExpenseRecord expense) async {
     _validateExpense(expense);
-    final values = expense.toDatabaseMap()..remove('id');
+    final values = expense.toDatabaseMap()
+      ..remove('id')
+      ..['user_id'] = userId;
     return (await _database.database).insert('expenses', values);
   }
 
@@ -31,8 +34,8 @@ class ExpenseRepository {
     final changed = await (await _database.database).update(
       'expenses',
       values,
-      where: 'id = ?',
-      whereArgs: [id],
+      where: 'id = ? AND user_id = ?',
+      whereArgs: [id, userId],
     );
     if (changed == 0) {
       throw RecordNotFoundException('Expense $id was not found.');
@@ -43,8 +46,8 @@ class ExpenseRepository {
   Future<ExpenseRecord?> getById(int id) async {
     final rows = await (await _database.database).query(
       'expenses',
-      where: 'id = ?',
-      whereArgs: [id],
+      where: 'id = ? AND user_id = ?',
+      whereArgs: [id, userId],
       limit: 1,
     );
     return rows.isEmpty ? null : ExpenseRecord.fromDatabaseMap(rows.first);
@@ -58,8 +61,8 @@ class ExpenseRepository {
 
     final changed = await (await _database.database).delete(
       'expenses',
-      where: 'id = ?',
-      whereArgs: [id],
+      where: 'id = ? AND user_id = ?',
+      whereArgs: [id, userId],
     );
     if (changed == 0) {
       throw RecordNotFoundException('Expense $id was not found.');
@@ -68,7 +71,11 @@ class ExpenseRepository {
 
   /// Removes every expense (monthly budgets are kept) and returns the count.
   Future<int> deleteAll() async {
-    return (await _database.database).delete('expenses');
+    return (await _database.database).delete(
+      'expenses',
+      where: 'user_id = ?',
+      whereArgs: [userId],
+    );
   }
 
   /// Returns newest expenses first, with optional search, filters, and paging.
@@ -89,8 +96,8 @@ class ExpenseRepository {
       );
     }
 
-    final clauses = <String>[];
-    final arguments = <Object>[];
+    final clauses = <String>['user_id = ?'];
+    final arguments = <Object>[userId];
     final query = filter.search?.trim();
     if (query != null && query.isNotEmpty) {
       clauses.add("description LIKE ? ESCAPE '\\'");
@@ -144,17 +151,19 @@ class ExpenseRepository {
     final totals = await db.rawQuery(
       'SELECT COALESCE(SUM(amount_cents), 0) AS total_cents, '
       'COUNT(*) AS expense_count FROM expenses '
-      'WHERE date_ms >= ? AND date_ms < ?',
+      'WHERE user_id = ? AND date_ms >= ? AND date_ms < ?',
       [
+        userId,
         range.start.millisecondsSinceEpoch,
         range.endExclusive.millisecondsSinceEpoch,
       ],
     );
     final categories = await db.rawQuery(
       'SELECT category, SUM(amount_cents) AS total_cents FROM expenses '
-      'WHERE date_ms >= ? AND date_ms < ? '
+      'WHERE user_id = ? AND date_ms >= ? AND date_ms < ? '
       'GROUP BY category ORDER BY total_cents DESC',
       [
+        userId,
         range.start.millisecondsSinceEpoch,
         range.endExclusive.millisecondsSinceEpoch,
       ],

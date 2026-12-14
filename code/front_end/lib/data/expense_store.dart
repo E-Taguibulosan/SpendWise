@@ -15,15 +15,27 @@ import '../models/expense.dart';
 /// Backend errors ([ValidationException], [RecordNotFoundException]) are not
 /// caught here. The screens catch [BackendException] and show its message.
 class ExpenseStore {
-  ExpenseStore(SpendWiseDatabase database)
-      : _expenseRepository = ExpenseRepository(database),
-        _budgetRepository = BudgetRepository(database);
+  ExpenseStore(SpendWiseDatabase database, {int userId = 0})
+      : _database = database,
+        _expenseRepository = ExpenseRepository(database, userId: userId),
+        _budgetRepository = BudgetRepository(database, userId: userId),
+        _userId = userId;
 
   /// The store the app uses (real database on the phone).
   static final ExpenseStore instance = ExpenseStore(SpendWiseDatabase());
 
-  final ExpenseRepository _expenseRepository;
-  final BudgetRepository _budgetRepository;
+  final SpendWiseDatabase _database;
+  ExpenseRepository _expenseRepository;
+  BudgetRepository _budgetRepository;
+  int _userId;
+  int get userId => _userId;
+
+  Future<void> switchUser(int userId) async {
+    _userId = userId;
+    _expenseRepository = ExpenseRepository(_database, userId: userId);
+    _budgetRepository = BudgetRepository(_database, userId: userId);
+    await load();
+  }
 
   List<Expense> _expenses = const [];
   double? _budget;

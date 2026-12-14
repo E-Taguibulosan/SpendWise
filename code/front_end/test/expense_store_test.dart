@@ -131,6 +131,23 @@ void main() {
     expect(restarted.monthlyBudget, 3000);
   });
 
+  test('switching users loads only that account data', () async {
+    await store.switchUser(101);
+    await store.add(expense(description: 'User 101 expense'));
+    await store.setMonthlyBudget(1000);
+
+    await store.switchUser(202);
+    expect(store.expenses, isEmpty);
+    expect(store.monthlyBudget, isNull);
+
+    await store.add(expense(description: 'User 202 expense'));
+    await store.setMonthlyBudget(2000);
+
+    await store.switchUser(101);
+    expect(store.expenses.single.description, 'User 101 expense');
+    expect(store.monthlyBudget, 1000);
+  });
+
   test('list handed to the UI cannot be modified directly', () async {
     await store.add(expense());
     expect(() => store.expenses.clear(), throwsUnsupportedError);

@@ -39,7 +39,7 @@ class SpendWiseDatabase {
       final opened = await factory.openDatabase(
         resolvedPath,
         options: OpenDatabaseOptions(
-          version: 1,
+          version: 2,
           onConfigure: (db) async {
             await db.execute('PRAGMA foreign_keys = ON');
           },
@@ -69,8 +69,17 @@ class SpendWiseDatabase {
 
   Future<void> _createSchema(Database db, int version) async {
     await db.execute('''
+      CREATE TABLE users (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        email TEXT NOT NULL UNIQUE,
+        password TEXT NOT NULL
+      )
+    ''');
+    await db.execute('''
       CREATE TABLE expenses (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL DEFAULT 0,
         description TEXT NOT NULL,
         amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
         category TEXT NOT NULL,
@@ -88,8 +97,10 @@ class SpendWiseDatabase {
 
     await db.execute('''
       CREATE TABLE monthly_budgets (
-        month_key TEXT PRIMARY KEY,
-        amount_cents INTEGER NOT NULL CHECK (amount_cents > 0)
+        user_id INTEGER NOT NULL,
+        month_key TEXT NOT NULL,
+        amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
+        PRIMARY KEY (user_id, month_key)
       )
     ''');
   }
@@ -99,9 +110,37 @@ class SpendWiseDatabase {
     int oldVersion,
     int newVersion,
   ) async {
-    // Future schema revisions should be applied incrementally here.
-    if (oldVersion < 1 && newVersion >= 1) {
-      await _createSchema(db, newVersion);
+    if (oldVersion < 2 && newVersion >= 2) {
+      await db.execute('PRAGMA foreign_keys = OFF');
+      await db.execute('''
+        CREATE TABLE users (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          name TEXT NOT NULL,
+          email TEXT NOT NULL UNIQUE,
+          password TEXT NOT NULL
+        )
+      ''');
+      await db.execute(
+        'ALTER TABLE expenses ADD COLUMN user_id INTEGER NOT NULL DEFAULT 0',
+      );
+
+      await db.execute('''
+        CREATE TABLE monthly_budgets_v2 (
+          user_id INTEGER NOT NULL,
+          month_key TEXT NOT NULL,
+          amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
+          PRIMARY KEY (user_id, month_key)
+        )
+      ''');
+      await db.execute('''
+        INSERT INTO monthly_budgets_v2 (user_id, month_key, amount_cents)
+        SELECT 0, month_key, amount_cents FROM monthly_budgets
+      ''');
+      await db.execute('DROP TABLE monthly_budgets');
+      await db.execute(
+        'ALTER TABLE monthly_budgets_v2 RENAME TO monthly_budgets',
+      );
+      await db.execute('PRAGMA foreign_keys = ON');
     }
   }
 }

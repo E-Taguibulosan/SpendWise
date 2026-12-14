@@ -145,6 +145,19 @@ void main() {
     expect(await expenses.deleteAll(), 0);
   });
 
+  test('account-scoped expenses and budgets do not leak', () async {
+    final first = ExpenseRepository(database, userId: 101);
+    final second = ExpenseRepository(database, userId: 202);
+    final firstBudgets = BudgetRepository(database, userId: 101);
+    final secondBudgets = BudgetRepository(database, userId: 202);
+
+    await first.create(_expense(description: 'First account'));
+    await firstBudgets.setMonthlyBudget(1000);
+
+    expect(await second.getAll(), isEmpty);
+    expect(await secondBudgets.getMonthlyBudget(), isNull);
+  });
+
   test('rejects invalid expenses and reports missing updates', () async {
     await expectLater(
       expenses.create(_expense(amount: 0)),
